@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transcriber</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main data-max-seconds="{{ max_seconds }}">
+    <h1>Transcriber</h1>
+    <p>Set a tempo, play one note at a time, and get sheet music.</p>
+
+    <form id="settings">
+      <label>What are you playing?
+        <select id="instrument">
+          {% for group, names in instruments.items() %}<optgroup label="{{ group }}">
+            {% for name in names %}<option>{{ name }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select>
+      </label>
+      <div class="tempo">
+        <label>Tempo (BPM)
+          <input id="bpm" type="number" min="30" max="240" value="80" required>
+        </label>
+        <button id="tap" type="button" class="secondary">Tap tempo</button>
+      </div>
+      <label>Time signature
+        <select id="time-signature">
+          {% for t in time_signatures %}<option>{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Key (concert pitch)
+        <select id="key">
+          {% for value, name in keys.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="check">
+        <input id="click" type="checkbox">
+        Keep clicking while I record (use headphones)
+      </label>
+      <button id="record" type="submit">Record</button>
+    </form>
+
+    <div id="beats" aria-hidden="true"></div>
+    <p id="status" role="status"></p>
+    <button id="play" type="button" class="secondary" hidden>▶ Play</button>
+    <section id="sheet" aria-label="Sheet music"></section>
+  </main>
+  <script src="{{ url_for('static', filename='player.js') }}"></script>
+  <script src="{{ url_for('static', filename='recorder.js') }}"></script>
+</body>
+</html>

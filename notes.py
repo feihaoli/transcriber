@@ -1,11 +1,9 @@
+"""Find the notes in a recording: what was played, and when."""
 import librosa
 import numpy as np
 
-BPM = 120  # set to your metronome speed
-GRID = 0.25  # shortest note length in beats (0.25 = sixteenth note)
-MIN_REST = 0.5  # silences shorter than this many beats count as part of the note
 VOLUME = 0.15  # ignore anything quieter than 15% of the loudest moment
-CONFIDENCE = 0.5  # how sure the pitch detector must be that a note is a real note
+CONFIDENCE = 0.2  # how sure the pitch detector must be that a note is a real note
 MIN_FRAMES = 4  # ignore blips shorter than this (about 0.09 seconds)
 DIP = 0.5  # volume must drop to half for a repeated note to count as new
 
@@ -77,42 +75,3 @@ def find_notes(audio, sr):
                 notes.append((names[start], a * FINE_HOP / sr, b * FINE_HOP / sr))
         start = i
     return notes
-
-
-def to_beats(seconds, grid=GRID):
-    return round(seconds * BPM / 60 / grid) * grid
-
-
-def find_rhythm(notes):
-    """Turn note times into a list of (name, beats), including rests."""
-    min_rest = MIN_REST * 60 / BPM
-    gaps = [b[1] - a[2] for a, b in zip(notes, notes[1:])]
-    # the usual small silence between notes, used when there is no next note to measure to
-    small_gaps = [gap for gap in gaps if gap < min_rest]
-    usual_gap = float(np.median(small_gaps)) if small_gaps else 0
-
-    rhythm = []
-    for n, (name, start, end) in enumerate(notes):
-        last = n == len(notes) - 1
-        if not last and gaps[n] < min_rest:
-            rhythm.append((name, max(GRID, to_beats(notes[n + 1][1] - start))))
-            continue
-
-        # measured to where the sound fades, which is less exact than the start of
-        # the next note, so long notes are rounded to the nearest half beat
-        length = end + usual_gap - start
-        beats = max(GRID, to_beats(length))
-        if beats >= 1:
-            beats = to_beats(length, 0.5)
-        rhythm.append((name, beats))
-        if not last:
-            rest = to_beats(notes[n + 1][1] - start) - beats
-            if rest > 0:
-                rhythm.append(("rest", rest))
-    return rhythm
-
-
-if __name__ == "__main__":
-    audio, sr = librosa.load("scale.wav")
-    for name, beats in find_rhythm(find_notes(audio, sr)):
-        print(name, beats)
